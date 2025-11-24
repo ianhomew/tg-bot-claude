@@ -1,0 +1,11 @@
+# Telegram Bot
+python-telegram-bot==20.7
+
+# Claude API
+anthropic==0.34.2
+
+# 環境變量管理
+python-dotenv==1.0.0
+
+# HTTP 請求（用於 ngrok API）
+requests==2.31.0
