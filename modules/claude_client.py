@@ -1,51 +1,34 @@
 """
-Claude API 客戶端模塊
-負責與 Claude API 交互，支持唯讀模式
+Claude 客戶端模塊
+統一接口，根據配置選擇使用 API 或 CLI 模式
 """
-import anthropic
 from typing import Optional, Dict, Any, List
-import base64
-import mimetypes
 from config import Config
-from .file_manager import FileManager
+from .claude_api_client import ClaudeAPIClient
+from .claude_cli_client import ClaudeCLIClient
 
 
 class ClaudeClient:
-    """Claude API 客戶端"""
+    """
+    Claude 客戶端統一接口
+    根據 CLAUDE_MODE 配置自動選擇使用 API 或 CLI
+    """
 
     def __init__(self):
         """初始化 Claude 客戶端"""
-        self.client = anthropic.Anthropic(api_key=Config.CLAUDE_API_KEY)
-        self.model = Config.CLAUDE_MODEL
-        self.file_manager = FileManager()
+        self.mode = Config.CLAUDE_MODE
 
-    def _prepare_system_prompt(self) -> str:
-        """準備系統提示詞"""
-        allowed_dirs = ", ".join(Config.ALLOWED_DIRECTORIES)
-        return f"""你是一個技術助手，專門幫助用戶解答技術問題。
+        # 根據模式創建相應的客戶端
+        if self.mode == 'api':
+            self._client = ClaudeAPIClient()
+        elif self.mode == 'cli':
+            self._client = ClaudeCLIClient()
+        else:
+            raise ValueError(f"不支持的 Claude 模式：{self.mode}")
 
-重要限制：
-1. 你只能訪問以下目錄：{allowed_dirs}
-2. 你處於唯讀模式，不能修改、創建或刪除任何文件
-3. 當用戶詢問文件內容時，你可以請求讀取文件
-4. 回答要簡潔明瞭，適合在手機上閱讀
-
-如果用戶要求你執行寫入操作（創建、修改、刪除文件），請禮貌地拒絕並解釋你處於唯讀模式。"""
-
-    def _read_file_for_context(self, file_path: str) -> Optional[str]:
-        """
-        讀取文件作為上下文
-
-        Args:
-            file_path: 文件路徑
-
-        Returns:
-            文件內容或錯誤消息
-        """
-        content, error = self.file_manager.read_text_file(file_path)
-        if error:
-            return f"[無法讀取文件 {file_path}: {error}]"
-        return f"[文件 {file_path} 的內容]\n{content}"
+    def get_mode(self) -> str:
+        """獲取當前模式"""
+        return self.mode
 
     def ask(
         self,
@@ -72,72 +55,12 @@ class ClaudeClient:
                 "usage": Optional[dict]
             }
         """
-        try:
-            # 準備消息
-            messages = []
-
-            # 添加對話歷史
-            if conversation_history:
-                messages.extend(conversation_history)
-
-            # 準備當前問題
-            current_message = question
-
-            # 如果有上下文文件，先讀取它們
-            if context_files:
-                file_contents = []
-                for file_path in context_files:
-                    content = self._read_file_for_context(file_path)
-                    file_contents.append(content)
-
-                if file_contents:
-                    context = "\n\n".join(file_contents)
-                    current_message = f"{context}\n\n用戶問題：{question}"
-
-            # 添加當前消息
-            messages.append({
-                "role": "user",
-                "content": current_message
-            })
-
-            # 調用 Claude API
-            response = self.client.messages.create(
-                model=self.model,
-                max_tokens=max_tokens,
-                system=self._prepare_system_prompt(),
-                messages=messages
-            )
-
-            # 提取文本回覆
-            text_response = ""
-            for content in response.content:
-                if content.type == "text":
-                    text_response += content.text
-
-            return {
-                "success": True,
-                "text": text_response,
-                "error": None,
-                "usage": {
-                    "input_tokens": response.usage.input_tokens,
-                    "output_tokens": response.usage.output_tokens
-                }
-            }
-
-        except anthropic.APIError as e:
-            return {
-                "success": False,
-                "text": "",
-                "error": f"Claude API 錯誤：{str(e)}",
-                "usage": None
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "text": "",
-                "error": f"發生錯誤：{str(e)}",
-                "usage": None
-            }
+        return self._client.ask(
+            question=question,
+            context_files=context_files,
+            conversation_history=conversation_history,
+            max_tokens=max_tokens
+        )
 
     def ask_with_image(
         self,
@@ -156,77 +79,11 @@ class ClaudeClient:
         Returns:
             包含回覆內容的字典
         """
-        try:
-            # 讀取圖片
-            image_data, error = self.file_manager.read_file(image_path, max_size_mb=5)
-            if error:
-                return {
-                    "success": False,
-                    "text": "",
-                    "error": f"無法讀取圖片：{error}",
-                    "usage": None
-                }
-
-            # 獲取 MIME 類型
-            mime_type, _ = mimetypes.guess_type(image_path)
-            if not mime_type or not mime_type.startswith('image/'):
-                return {
-                    "success": False,
-                    "text": "",
-                    "error": "文件不是有效的圖片格式",
-                    "usage": None
-                }
-
-            # 編碼圖片
-            image_base64 = base64.b64encode(image_data).decode('utf-8')
-
-            # 調用 Claude API
-            response = self.client.messages.create(
-                model=self.model,
-                max_tokens=max_tokens,
-                system=self._prepare_system_prompt(),
-                messages=[{
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "image",
-                            "source": {
-                                "type": "base64",
-                                "media_type": mime_type,
-                                "data": image_base64
-                            }
-                        },
-                        {
-                            "type": "text",
-                            "text": question
-                        }
-                    ]
-                }]
-            )
-
-            # 提取文本回覆
-            text_response = ""
-            for content in response.content:
-                if content.type == "text":
-                    text_response += content.text
-
-            return {
-                "success": True,
-                "text": text_response,
-                "error": None,
-                "usage": {
-                    "input_tokens": response.usage.input_tokens,
-                    "output_tokens": response.usage.output_tokens
-                }
-            }
-
-        except Exception as e:
-            return {
-                "success": False,
-                "text": "",
-                "error": f"處理圖片時發生錯誤：{str(e)}",
-                "usage": None
-            }
+        return self._client.ask_with_image(
+            question=question,
+            image_path=image_path,
+            max_tokens=max_tokens
+        )
 
     def list_allowed_files(self, directory: Optional[str] = None) -> Dict[str, Any]:
         """
@@ -238,31 +95,4 @@ class ClaudeClient:
         Returns:
             包含文件列表的字典
         """
-        if directory is None:
-            # 列出所有允許的根目錄
-            items = []
-            for dir_path in Config.ALLOWED_DIRECTORIES:
-                items.append({
-                    "name": dir_path,
-                    "type": "dir",
-                    "path": dir_path
-                })
-            return {
-                "success": True,
-                "items": items,
-                "error": None
-            }
-        else:
-            # 列出指定目錄
-            items, error = self.file_manager.list_directory(directory)
-            if error:
-                return {
-                    "success": False,
-                    "items": [],
-                    "error": error
-                }
-            return {
-                "success": True,
-                "items": items,
-                "error": None
-            }
+        return self._client.list_allowed_files(directory)

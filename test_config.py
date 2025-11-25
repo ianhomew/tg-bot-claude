@@ -24,19 +24,59 @@ def test_telegram():
 
 
 def test_claude():
-    """測試 Claude API 配置"""
-    print("\n🧠 測試 Claude API Key...")
-    if not Config.CLAUDE_API_KEY:
-        print("   ❌ CLAUDE_API_KEY 未設置")
-        return False
+    """測試 Claude 配置"""
+    print("\n🧠 測試 Claude 配置...")
 
-    if not Config.CLAUDE_API_KEY.startswith('sk-ant-'):
-        print("   ⚠️  API Key 格式可能不正確（應以 'sk-ant-' 開頭）")
-        return False
+    # 顯示當前模式
+    mode_emoji = "💻" if Config.CLAUDE_MODE == "cli" else "🌐"
+    mode_text = "CLI (免費)" if Config.CLAUDE_MODE == "cli" else "API (付費)"
+    print(f"   {mode_emoji} 當前模式：{mode_text}")
 
-    print(f"   ✅ API Key 已設置")
-    print(f"   📌 模型：{Config.CLAUDE_MODEL}")
-    return True
+    if Config.CLAUDE_MODE == "api":
+        # 測試 API 模式
+        if not Config.CLAUDE_API_KEY:
+            print("   ❌ CLAUDE_API_KEY 未設置")
+            return False
+
+        if not Config.CLAUDE_API_KEY.startswith('sk-ant-'):
+            print("   ⚠️  API Key 格式可能不正確（應以 'sk-ant-' 開頭）")
+            return False
+
+        print(f"   ✅ API Key 已設置")
+        print(f"   📌 模型：{Config.CLAUDE_MODEL}")
+        return True
+
+    elif Config.CLAUDE_MODE == "cli":
+        # 測試 CLI 模式
+        import shutil
+        if not shutil.which(Config.CLAUDE_CLI_PATH):
+            print(f"   ❌ 找不到 Claude CLI：{Config.CLAUDE_CLI_PATH}")
+            print("      請運行 'claude --version' 檢查是否已安裝")
+            return False
+
+        # 檢查是否已登錄
+        import subprocess
+        try:
+            result = subprocess.run(
+                [Config.CLAUDE_CLI_PATH, "--version"],
+                capture_output=True,
+                text=True,
+                timeout=5
+            )
+            if result.returncode == 0:
+                print(f"   ✅ Claude CLI 已安裝：{result.stdout.strip()}")
+                print(f"   💡 請確保已運行 'claude login' 登錄")
+                return True
+            else:
+                print(f"   ❌ Claude CLI 執行失敗")
+                return False
+        except Exception as e:
+            print(f"   ❌ 測試 Claude CLI 時發生錯誤：{str(e)}")
+            return False
+
+    else:
+        print(f"   ❌ 不支持的模式：{Config.CLAUDE_MODE}")
+        return False
 
 
 def test_directories():

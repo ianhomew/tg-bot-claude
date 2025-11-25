@@ -32,7 +32,15 @@ def print_banner():
 def print_config_info():
     """打印配置信息"""
     print("\n📋 當前配置：")
-    print(f"  • Claude 模型：{Config.CLAUDE_MODEL}")
+
+    # Claude 模式
+    mode_emoji = "💻" if Config.CLAUDE_MODE == "cli" else "🌐"
+    mode_text = "CLI (免費)" if Config.CLAUDE_MODE == "cli" else "API (付費)"
+    print(f"  {mode_emoji} Claude 模式：{mode_text}")
+
+    if Config.CLAUDE_MODE == "api":
+        print(f"  • Claude 模型：{Config.CLAUDE_MODEL}")
+
     print(f"  • 唯讀模式：{'✅ 是' if Config.READ_ONLY_MODE else '❌ 否'}")
     print(f"  • 允許的目錄：{', '.join(Config.ALLOWED_DIRECTORIES) if Config.ALLOWED_DIRECTORIES else '未設置'}")
 

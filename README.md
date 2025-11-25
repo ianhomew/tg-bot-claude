@@ -1,21 +1,49 @@
 # Telegram Claude Bot - 技術助手
 
-讓你在手機上隨時使用 Claude AI！這是一個將 Telegram Bot 與本地 Claude API 連接的專案，支援唯讀文件訪問和安全訪問控制。
+讓你在手機上隨時使用 Claude AI！這是一個將 Telegram Bot 與本地 Claude 連接的專案，支援唯讀文件訪問和安全訪問控制。
 
 ## ✨ 特性
 
 - 🤖 **Telegram 整合**：通過 Telegram 與 Claude 對話
+- 💻 **雙模式支援**：CLI 模式（免費）或 API 模式（付費）
 - 📁 **文件訪問**：安全地讀取本地文件（唯讀模式）
 - 🔒 **訪問控制**：支援用戶和群組白名單
 - 🌐 **靈活部署**：支援 Polling 和 Webhook 兩種模式
 - 🔌 **模塊化設計**：易於擴展和自定義
 - 🚇 **Tunnel 支援**：內建 Serveo、ngrok 等多種 tunnel 服務
 
+## 🆚 Claude 模式比較
+
+### 💻 CLI 模式（推薦，免費）
+- ✅ **完全免費**（使用你的 Claude Pro 或免費訂閱）
+- ✅ 無需購買 API credits
+- ✅ 無需額外配置
+- ⚠️ 需要先運行 `claude login` 登錄
+- ⚠️ 可能稍慢於 API 模式
+
+### 🌐 API 模式
+- ✅ 更穩定、更快
+- ✅ 完整的 token 使用統計
+- ❌ 需要購買 API credits（最低 $5）
+- ❌ 按使用量收費
+
 ## 📋 系統需求
 
+### 基本需求
 - Python 3.8+
 - Telegram Bot Token（從 [@BotFather](https://t.me/botfather) 獲取）
+
+### 根據模式選擇
+
+**CLI 模式**（預設，推薦）：
+- Claude Code CLI 已安裝（運行 `claude --version` 檢查）
+- 已登錄 Claude（運行 `claude login`）
+
+**API 模式**：
 - Claude API Key（從 [Anthropic Console](https://console.anthropic.com/) 獲取）
+- 已購買 API credits
+
+### 其他
 - SSH 客戶端（用於 Serveo，macOS/Linux 自帶）
 
 ## 🚀 快速開始
@@ -42,23 +70,44 @@ cp .env.example .env
 
 編輯 `.env` 文件：
 
+#### 💻 CLI 模式配置（預設，推薦）
+
 ```bash
 # Telegram Bot Token（必填）
 TELEGRAM_BOT_TOKEN=你的_telegram_bot_token
 
-# Claude API Key（必填）
-CLAUDE_API_KEY=你的_claude_api_key
+# Claude 模式（cli = 免費，api = 付費）
+CLAUDE_MODE=cli
 
 # 允許訪問的目錄（必填，用逗號分隔）
 ALLOWED_DIRECTORIES=/Users/你的用戶名/Documents,/Users/你的用戶名/Projects
 
-# 訪問控制（可選，留空表示允許所有人）
-ALLOWED_USERS=
-ALLOWED_GROUPS=
+# 其他配置
+READ_ONLY_MODE=true
+```
+
+確保已登錄 Claude CLI：
+```bash
+claude login
+```
+
+#### 🌐 API 模式配置（需要購買 credits）
+
+```bash
+# Telegram Bot Token（必填）
+TELEGRAM_BOT_TOKEN=你的_telegram_bot_token
+
+# Claude 模式（cli = 免費，api = 付費）
+CLAUDE_MODE=api
+
+# Claude API Key（API 模式必填）
+CLAUDE_API_KEY=sk-ant-api...
+
+# 允許訪問的目錄（必填，用逗號分隔）
+ALLOWED_DIRECTORIES=/Users/你的用戶名/Documents,/Users/你的用戶名/Projects
 
 # 其他配置
 READ_ONLY_MODE=true
-TUNNEL_SERVICE=serveo
 ```
 
 ### 4. 啟動 Bot
@@ -107,18 +156,21 @@ python main.py --mode webhook
 tg-bot-claude/
 ├── config/
 │   ├── __init__.py
-│   └── config.py           # 配置管理
+│   └── config.py              # 配置管理
 ├── modules/
 │   ├── __init__.py
-│   ├── telegram_bot.py     # Telegram Bot 邏輯
-│   ├── claude_client.py    # Claude API 客戶端
-│   ├── tunnel_service.py   # Tunnel 服務（Serveo/ngrok）
-│   └── file_manager.py     # 文件管理（安全訪問）
-├── .env                    # 環境變量配置
-├── .env.example            # 環境變量示例
-├── requirements.txt        # Python 依賴
-├── main.py                 # 主程序入口
-└── README.md               # 說明文檔
+│   ├── telegram_bot.py        # Telegram Bot 邏輯
+│   ├── claude_client.py       # Claude 客戶端（統一接口）
+│   ├── claude_api_client.py   # Claude API 客戶端
+│   ├── claude_cli_client.py   # Claude CLI 客戶端
+│   ├── tunnel_service.py      # Tunnel 服務（Serveo/ngrok）
+│   └── file_manager.py        # 文件管理（安全訪問）
+├── .env                       # 環境變量配置
+├── .env.example               # 環境變量示例
+├── requirements.txt           # Python 依賴
+├── main.py                    # 主程序入口
+├── test_config.py             # 配置測試工具
+└── README.md                  # 說明文檔
 ```
 
 ## 🔧 配置說明
@@ -128,8 +180,20 @@ tg-bot-claude/
 | 配置項 | 說明 | 範例 |
 |-------|------|------|
 | `TELEGRAM_BOT_TOKEN` | Telegram Bot Token | `123456:ABC-DEF...` |
-| `CLAUDE_API_KEY` | Claude API Key | `sk-ant-api...` |
+| `CLAUDE_MODE` | Claude 模式 | `cli`（免費）或 `api`（付費） |
 | `ALLOWED_DIRECTORIES` | 允許訪問的目錄 | `/Users/name/Documents` |
+
+### 根據模式的必需配置
+
+**API 模式**（`CLAUDE_MODE=api`）：
+
+| 配置項 | 說明 | 範例 |
+|-------|------|------|
+| `CLAUDE_API_KEY` | Claude API Key | `sk-ant-api...` |
+
+**CLI 模式**（`CLAUDE_MODE=cli`）：
+- 需要先運行 `claude login` 登錄
+- 無需額外配置
 
 ### 可選配置
 
@@ -137,7 +201,9 @@ tg-bot-claude/
 |-------|------|--------|
 | `ALLOWED_USERS` | 允許的用戶 ID（逗號分隔）| 空（允許所有） |
 | `ALLOWED_GROUPS` | 允許的群組 ID（逗號分隔）| 空（允許所有） |
-| `CLAUDE_MODEL` | Claude 模型 | `claude-sonnet-4-5-20250929` |
+| `CLAUDE_MODEL` | Claude 模型（僅 API 模式）| `claude-sonnet-4-5-20250929` |
+| `CLAUDE_CLI_PATH` | CLI 命令路徑（僅 CLI 模式）| `claude` |
+| `CLAUDE_CLI_TIMEOUT` | CLI 超時時間/秒（僅 CLI 模式）| `120` |
 | `READ_ONLY_MODE` | 唯讀模式 | `true` |
 | `TUNNEL_SERVICE` | Tunnel 服務 | `serveo` |
 | `WEBHOOK_PORT` | Webhook 端口 | `8443` |
