@@ -8,6 +8,7 @@ import base64
 import mimetypes
 from config import Config
 from .file_manager import FileManager
+from .prompt_manager import get_prompt_manager
 
 
 class ClaudeAPIClient:
@@ -21,16 +22,20 @@ class ClaudeAPIClient:
 
     def _prepare_system_prompt(self) -> str:
         """準備系統提示詞"""
+        # 使用提示詞管理器獲取提示詞
+        prompt_manager = get_prompt_manager()
+
+        # 準備上下文信息
         allowed_dirs = ", ".join(Config.ALLOWED_DIRECTORIES)
-        return f"""你是一個技術助手，專門幫助用戶解答技術問題。
+        context_info = f"你只能訪問以下目錄：{allowed_dirs}"
 
-重要限制：
-1. 你只能訪問以下目錄：{allowed_dirs}
-2. 你處於唯讀模式，不能修改、創建或刪除任何文件
-3. 當用戶詢問文件內容時，你可以請求讀取文件
-4. 回答要簡潔明瞭，適合在手機上閱讀
+        # 獲取並替換變量
+        prompt = prompt_manager.get_prompt(
+            key=Config.SYSTEM_PROMPT_KEY,
+            context_info=context_info
+        )
 
-如果用戶要求你執行寫入操作（創建、修改、刪除文件），請禮貌地拒絕並解釋你處於唯讀模式。"""
+        return prompt
 
     def _read_file_for_context(self, file_path: str) -> Optional[str]:
         """

@@ -17,7 +17,7 @@
 ### 💻 CLI 模式（推薦，免費）
 - ✅ **完全免費**（使用你的 Claude Pro 或免費訂閱）
 - ✅ 無需購買 API credits
-- ✅ 無需額外配置
+- ✅ 配置簡單，只需設置工作目錄
 - ⚠️ 需要先運行 `claude login` 登錄
 - ⚠️ 可能稍慢於 API 模式
 
@@ -43,112 +43,24 @@
 - Claude API Key（從 [Anthropic Console](https://console.anthropic.com/) 獲取）
 - 已購買 API credits
 
-### 其他
-- SSH 客戶端（用於 Serveo，macOS/Linux 自帶）
-
 ## 🚀 快速開始
 
-### 1. 克隆或下載專案
+詳細的安裝和配置步驟請查看 [SETUP.md](SETUP.md)
 
 ```bash
-cd /path/to/tg-bot-claude
-```
-
-### 2. 安裝依賴
-
-```bash
+# 1. 安裝依賴
 pip install -r requirements.txt
-```
 
-### 3. 配置環境變量
-
-複製 `.env.example` 為 `.env` 並填寫配置：
-
-```bash
+# 2. 配置環境
 cp .env.example .env
-```
+nano .env  # 編輯配置
 
-編輯 `.env` 文件：
+# 3. 測試配置
+python diagnose.py
 
-#### 💻 CLI 模式配置（預設，推薦）
-
-```bash
-# Telegram Bot Token（必填）
-TELEGRAM_BOT_TOKEN=你的_telegram_bot_token
-
-# Claude 模式（cli = 免費，api = 付費）
-CLAUDE_MODE=cli
-
-# 允許訪問的目錄（必填，用逗號分隔）
-ALLOWED_DIRECTORIES=/Users/你的用戶名/Documents,/Users/你的用戶名/Projects
-
-# 其他配置
-READ_ONLY_MODE=true
-```
-
-確保已登錄 Claude CLI：
-```bash
-claude login
-```
-
-#### 🌐 API 模式配置（需要購買 credits）
-
-```bash
-# Telegram Bot Token（必填）
-TELEGRAM_BOT_TOKEN=你的_telegram_bot_token
-
-# Claude 模式（cli = 免費，api = 付費）
-CLAUDE_MODE=api
-
-# Claude API Key（API 模式必填）
-CLAUDE_API_KEY=sk-ant-api...
-
-# 允許訪問的目錄（必填，用逗號分隔）
-ALLOWED_DIRECTORIES=/Users/你的用戶名/Documents,/Users/你的用戶名/Projects
-
-# 其他配置
-READ_ONLY_MODE=true
-```
-
-### 4. 啟動 Bot
-
-**Polling 模式**（推薦用於開發和測試）：
-
-```bash
+# 4. 啟動 Bot
 python main.py --mode polling
 ```
-
-**Webhook 模式**（需要公網 URL）：
-
-```bash
-python main.py --mode webhook
-```
-
-## 📖 使用指南
-
-### 基本命令
-
-- `/start` - 開始使用，顯示歡迎訊息
-- `/help` - 查看幫助訊息
-- `/clear` - 清除對話歷史
-- `/list [目錄]` - 列出允許訪問的文件
-
-### 使用範例
-
-1. **詢問問題**：
-   ```
-   Python 中如何讀取 JSON 文件？
-   ```
-
-2. **分析文件**：
-   ```
-   請分析 /Users/monica/project/main.py 的代碼
-   ```
-
-3. **列出文件**：
-   ```
-   /list /Users/monica/project
-   ```
 
 ## 🏗️ 項目結構
 
@@ -163,37 +75,57 @@ tg-bot-claude/
 │   ├── claude_client.py       # Claude 客戶端（統一接口）
 │   ├── claude_api_client.py   # Claude API 客戶端
 │   ├── claude_cli_client.py   # Claude CLI 客戶端
-│   ├── tunnel_service.py      # Tunnel 服務（Serveo/ngrok）
+│   ├── prompt_manager.py      # 提示詞管理
+│   ├── tunnel_service.py      # Tunnel 服務
 │   └── file_manager.py        # 文件管理（安全訪問）
 ├── .env                       # 環境變量配置
 ├── .env.example               # 環境變量示例
+├── prompts.json               # 提示詞配置文件
 ├── requirements.txt           # Python 依賴
 ├── main.py                    # 主程序入口
+├── diagnose.py                # 診斷工具
 ├── test_config.py             # 配置測試工具
-└── README.md                  # 說明文檔
+├── test_claude_cli.py         # CLI 測試工具
+├── test_prompts.py            # 提示詞測試工具
+├── setup.sh                   # 快速設置腳本
+├── README.md                  # 項目說明（本文件）
+└── SETUP.md                   # 安裝配置步驟
 ```
 
-## 🔧 配置說明
+## ⚙️ 配置說明
 
-### 必需配置
+### 核心配置
 
 | 配置項 | 說明 | 範例 |
 |-------|------|------|
 | `TELEGRAM_BOT_TOKEN` | Telegram Bot Token | `123456:ABC-DEF...` |
 | `CLAUDE_MODE` | Claude 模式 | `cli`（免費）或 `api`（付費） |
-| `ALLOWED_DIRECTORIES` | 允許訪問的目錄 | `/Users/name/Documents` |
+| `CLAUDE_WORKING_DIR` | Claude 工作目錄（CLI 模式必填） | `/Users/name/project` |
 
-### 根據模式的必需配置
+### 工作目錄說明
 
-**API 模式**（`CLAUDE_MODE=api`）：
+`CLAUDE_WORKING_DIR` 是 Claude 執行命令的目錄，就像在終端中：
 
-| 配置項 | 說明 | 範例 |
-|-------|------|------|
-| `CLAUDE_API_KEY` | Claude API Key | `sk-ant-api...` |
+```bash
+cd /Users/name/project  # ← CLAUDE_WORKING_DIR
+claude "列出當前目錄的文件"
+```
 
-**CLI 模式**（`CLAUDE_MODE=cli`）：
-- 需要先運行 `claude login` 登錄
-- 無需額外配置
+Claude 會在這個目錄下執行所有操作，可以訪問該目錄及其子目錄中的文件。
+
+### API 模式額外配置
+
+| 配置項 | 說明 | 預設值 |
+|-------|------|--------|
+| `CLAUDE_API_KEY` | Claude API Key（必填） | - |
+| `CLAUDE_MODEL` | Claude 模型 | `claude-sonnet-4-5-20250929` |
+
+### CLI 模式額外配置
+
+| 配置項 | 說明 | 預設值 |
+|-------|------|--------|
+| `CLAUDE_CLI_PATH` | CLI 命令路徑 | `claude` |
+| `CLAUDE_CLI_TIMEOUT` | CLI 超時時間（秒） | `120` |
 
 ### 可選配置
 
@@ -201,62 +133,90 @@ tg-bot-claude/
 |-------|------|--------|
 | `ALLOWED_USERS` | 允許的用戶 ID（逗號分隔）| 空（允許所有） |
 | `ALLOWED_GROUPS` | 允許的群組 ID（逗號分隔）| 空（允許所有） |
-| `CLAUDE_MODEL` | Claude 模型（僅 API 模式）| `claude-sonnet-4-5-20250929` |
-| `CLAUDE_CLI_PATH` | CLI 命令路徑（僅 CLI 模式）| `claude` |
-| `CLAUDE_CLI_TIMEOUT` | CLI 超時時間/秒（僅 CLI 模式）| `120` |
 | `READ_ONLY_MODE` | 唯讀模式 | `true` |
+| `SYSTEM_PROMPT_KEY` | 系統提示詞模板 | `default` |
 | `TUNNEL_SERVICE` | Tunnel 服務 | `serveo` |
 | `WEBHOOK_PORT` | Webhook 端口 | `8443` |
 
-### 訪問控制範例
+## 🎨 系統提示詞管理
 
-**限制特定用戶**：
+本專案支持自定義系統提示詞，可以根據不同使用場景切換 Claude 的角色和行為。
+
+### 內建提示詞模板
+
+| Key | 名稱 | 適用場景 |
+|-----|------|---------|
+| `default` | 預設技術助手 | 一般技術問答 |
+| `code_reviewer` | 代碼審查助手 | 代碼審查、質量分析 |
+| `documentation` | 文檔助手 | 代碼文檔、API 說明 |
+| `debugging` | 調試助手 | 問題排查、錯誤分析 |
+| `architect` | 架構助手 | 系統架構、設計模式 |
+
+### 切換提示詞
+
+在 `.env` 中設置：
 ```bash
-ALLOWED_USERS=123456789,987654321
+SYSTEM_PROMPT_KEY=code_reviewer  # 切換到代碼審查模式
 ```
 
-**限制特定群組**：
+### 查看提示詞
+
 ```bash
-ALLOWED_GROUPS=-1001234567890,-1009876543210
+# 列出所有可用的提示詞
+python test_prompts.py
+
+# 查看特定提示詞的詳細內容
+python test_prompts.py code_reviewer
 ```
 
-> 💡 提示：群組 ID 通常是負數，可以通過將 bot 加入群組並查看日誌獲取。
+### 自定義提示詞
 
-## 🌐 Tunnel 服務
+編輯 `prompts.json` 文件，添加或修改提示詞模板。支持變量替換：
+- `{context_info}` - 自動替換為上下文信息（工作目錄、允許的目錄等）
 
-### Serveo（推薦，免費）
-
-預設使用 Serveo，無需註冊：
-
-```bash
-TUNNEL_SERVICE=serveo
-SERVEO_SUBDOMAIN=my-custom-name  # 可選，自定義子域名
+範例：
+```json
+{
+  "my_custom": {
+    "name": "我的自定義助手",
+    "description": "專門用於我的特定需求",
+    "prompt": "你是我的專屬助手...\n\n{context_info}"
+  }
+}
 ```
 
-### Ngrok
+> 💡 提示：最多可以定義 5 個不同的提示詞模板。
 
-需要先安裝 ngrok：
+## 📖 使用指南
 
-```bash
-brew install ngrok  # macOS
-# 或從 https://ngrok.com/download 下載
+### 基本命令
 
-# 配置
-TUNNEL_SERVICE=ngrok
+- `/start` - 開始使用，顯示歡迎訊息
+- `/help` - 查看幫助訊息
+- `/clear` - 清除對話歷史
+- `/list [目錄]` - 列出允許訪問的文件
+
+### 使用範例
+
+#### 1. 詢問技術問題
+```
+Python 中如何讀取 JSON 文件？
 ```
 
-### Localhost（僅本地測試）
+#### 2. 分析項目文件
+```
+請分析 index.php 的代碼
+```
+Claude 會在你設置的工作目錄中查找並分析 `index.php`。
 
-```bash
-TUNNEL_SERVICE=localhost
+#### 3. 使用絕對路徑
+```
+請分析 /Users/monica/project/src/main.py
 ```
 
-### 切換 Tunnel 服務
-
-可以通過命令行參數臨時切換：
-
-```bash
-python main.py --mode webhook --tunnel ngrok
+#### 4. 列出目錄內容
+```
+列出當前目錄的所有 PHP 文件
 ```
 
 ## 🔒 安全性說明
@@ -267,84 +227,185 @@ python main.py --mode webhook --tunnel ngrok
 - ✅ 讀取文件
 - ✅ 列出目錄
 - ✅ 獲取文件信息
-- ❌ 創建文件
-- ❌ 修改文件
-- ❌ 刪除文件
+- ❌ 創建、修改或刪除文件
 
-### 目錄白名單
+### 目錄訪問控制
 
-只能訪問 `ALLOWED_DIRECTORIES` 中指定的目錄及其子目錄。任何訪問其他位置的嘗試都會被拒絕。
+只能訪問 `CLAUDE_WORKING_DIR` 及其子目錄。任何訪問其他位置的嘗試都會被拒絕。
 
-### 訪問控制
+### 用戶訪問控制
 
-- 測試階段：留空 `ALLOWED_USERS` 和 `ALLOWED_GROUPS`，允許所有人使用
-- 生產階段：設置具體的用戶/群組 ID，限制訪問
+**開發測試**：留空 `ALLOWED_USERS` 和 `ALLOWED_GROUPS`，允許所有人使用
+
+**生產環境**：設置具體的用戶/群組 ID
+```bash
+ALLOWED_USERS=123456789,987654321
+ALLOWED_GROUPS=-1001234567890
+```
+
+> 💡 提示：群組 ID 通常是負數，可以通過將 bot 加入群組並查看日誌獲取。
+
+## 🌐 部署模式
+
+### Polling 模式（推薦用於開發）
+
+```bash
+python main.py --mode polling
+```
+
+- ✅ 配置簡單
+- ✅ 無需公網 IP
+- ⚠️ 需要保持運行
+
+### Webhook 模式（推薦用於生產）
+
+```bash
+python main.py --mode webhook
+```
+
+需要配置 tunnel 服務或公網 URL。
+
+#### Serveo（免費，推薦）
+
+```bash
+TUNNEL_SERVICE=serveo
+SERVEO_SUBDOMAIN=my-bot  # 可選
+```
+
+#### Ngrok
+
+```bash
+brew install ngrok  # 安裝 ngrok
+TUNNEL_SERVICE=ngrok
+```
+
+#### 自定義 URL
+
+```bash
+TUNNEL_SERVICE=custom
+WEBHOOK_URL=https://your-domain.com
+```
 
 ## 🐛 故障排除
 
-### 問題：Bot 無回應
+### Bot 無回應
+
+**檢查項目**：
+1. Bot Token 是否正確
+2. 網絡連接是否正常
+3. 查看終端日誌輸出
+
+### Claude CLI 不可用（CLI 模式）
 
 **解決方案**：
-1. 檢查 Bot Token 是否正確
-2. 確認網絡連接正常
-3. 查看日誌輸出
+```bash
+# 1. 檢查 CLI 是否安裝
+claude --version
 
-### 問題：無法讀取文件
+# 2. 檢查是否已登錄
+claude login
+
+# 3. 測試 CLI
+python test_claude_cli.py
+
+# 4. 運行診斷
+python diagnose.py
+```
+
+### 無法訪問文件
+
+**原因**：文件不在工作目錄中
 
 **解決方案**：
-1. 確認文件路徑在 `ALLOWED_DIRECTORIES` 中
-2. 檢查文件權限
-3. 確認文件大小不超過 10MB
+1. 確認 `CLAUDE_WORKING_DIR` 設置正確
+2. 確認文件在工作目錄或其子目錄中
+3. 運行診斷：`python diagnose.py`
 
-### 問題：Tunnel 連接失敗
+### Webhook 連接失敗
 
 **解決方案**：
-1. 使用 Polling 模式：`python main.py --mode polling`
+1. 切換到 Polling 模式：`python main.py --mode polling`
 2. 嘗試其他 tunnel 服務：`--tunnel ngrok`
 3. 檢查防火牆設置
 
-### 問題：Claude API 錯誤
+### API 錯誤（API 模式）
+
+**常見錯誤**：
+- `403 - credit balance too low`：需要購買 API credits
+- `401 - unauthorized`：API Key 無效或過期
 
 **解決方案**：
 1. 確認 API Key 有效
-2. 檢查 API 額度
+2. 檢查 Console 中的額度
 3. 查看錯誤日誌詳細信息
 
-## 📝 開發指南
+## 🛠️ 開發指南
+
+### 添加新命令
+
+在 `modules/telegram_bot.py` 中添加新的 handler：
+
+```python
+async def my_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """處理自定義命令"""
+    await update.message.reply_text("自定義回覆")
+```
+
+### 自定義文件處理
+
+修改 `modules/file_manager.py` 中的邏輯。
+
+### 調整 Claude 行為
+
+編輯 `modules/claude_cli_client.py` 或 `modules/claude_api_client.py` 中的 system prompt。
 
 ### 添加新的 Tunnel 服務
 
-1. 在 `modules/tunnel_service.py` 中創建新類：
+在 `modules/tunnel_service.py` 中實現新的 `TunnelService` 子類。
 
-```python
-class CustomTunnel(TunnelService):
-    def start(self, port: int):
-        # 實現啟動邏輯
-        pass
+## 🧪 測試工具
 
-    def stop(self):
-        # 實現停止邏輯
-        pass
+```bash
+# 配置測試
+python test_config.py
 
-    def is_running(self):
-        # 實現狀態檢查
-        pass
+# CLI 測試
+python test_claude_cli.py
+
+# 提示詞測試
+python test_prompts.py
+
+# 完整診斷
+python diagnose.py
 ```
 
-2. 在 `TunnelFactory.create()` 中添加：
+## 📝 常見使用場景
 
-```python
-elif service_type == "custom":
-    return CustomTunnel()
+### 場景 1：單項目開發
+
+```bash
+# 設置項目目錄
+CLAUDE_WORKING_DIR=/Users/monica/my-project
+
+# 在 Telegram 中使用相對路徑
+"請分析 src/index.js"
+"列出 config 目錄下的文件"
 ```
 
-### 擴展功能
+### 場景 2：多項目切換
 
-模塊化設計使得擴展非常容易：
+如果需要訪問多個項目，有兩種方式：
 
-- **添加新命令**：在 `telegram_bot.py` 中添加新的 handler
-- **自定義文件處理**：修改 `file_manager.py`
-- **調整 Claude 行為**：編輯 `claude_client.py` 中的 system prompt
+**方式 1：修改配置**
+```bash
+# 修改 .env 中的 CLAUDE_WORKING_DIR
+# 重啟 Bot
+```
+
+**方式 2：使用絕對路徑**
+```
+請分析 /Users/monica/project2/main.py
+```
 
 ## 🤝 貢獻
 
@@ -357,13 +418,11 @@ MIT License
 ## 🙏 致謝
 
 - [python-telegram-bot](https://github.com/python-telegram-bot/python-telegram-bot)
-- [Anthropic Claude API](https://www.anthropic.com/)
+- [Anthropic Claude](https://www.anthropic.com/)
 - [Serveo](https://serveo.net/)
-
-## 📧 聯繫
-
-如有問題或建議，請提交 Issue。
 
 ---
 
 **享受使用 Claude 的樂趣！🎉**
+
+更多詳細的安裝和配置步驟，請查看 [SETUP.md](SETUP.md)

@@ -7,6 +7,7 @@ from .claude_api_client import ClaudeAPIClient
 from .claude_cli_client import ClaudeCLIClient
 from .file_manager import FileManager
 from .tunnel_service import TunnelFactory, TunnelService
+from .prompt_manager import PromptManager, get_prompt_manager
 
 __all__ = [
     'TelegramBot',
@@ -15,5 +16,7 @@ __all__ = [
     'ClaudeCLIClient',
     'FileManager',
     'TunnelFactory',
-    'TunnelService'
+    'TunnelService',
+    'PromptManager',
+    'get_prompt_manager'
 ]

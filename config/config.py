@@ -38,6 +38,9 @@ class Config:
     ALLOWED_DIRECTORIES: List[str] = []
     READ_ONLY_MODE: bool = os.getenv('READ_ONLY_MODE', 'true').lower() == 'true'
 
+    # 系統提示詞配置
+    SYSTEM_PROMPT_KEY: str = os.getenv('SYSTEM_PROMPT_KEY', 'default')
+
     # Webhook 配置
     WEBHOOK_PORT: int = int(os.getenv('WEBHOOK_PORT', '8443'))
     WEBHOOK_URL: str = os.getenv('WEBHOOK_URL', '')

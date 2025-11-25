@@ -1,6 +1,12 @@
 # 環境變量
 .env
 
+# Claude Code 本地設置
+.claude/
+
+# 用戶自定義提示詞（可選）
+prompts.custom.json
+
 # Python
 __pycache__/
 *.py[cod]

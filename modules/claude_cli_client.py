@@ -6,6 +6,7 @@ import subprocess
 import logging
 from typing import Optional, Dict, Any, List
 from config import Config
+from .prompt_manager import get_prompt_manager
 
 logger = logging.getLogger(__name__)
 
@@ -36,15 +37,17 @@ class ClaudeCLIClient:
 
     def _prepare_system_prompt(self) -> str:
         """準備系統提示詞"""
-        prompt = f"""你是一個技術助手，專門幫助用戶解答技術問題。
+        # 使用提示詞管理器獲取提示詞
+        prompt_manager = get_prompt_manager()
 
-重要信息：
-1. 你當前的工作目錄是：{self.working_dir}
-2. 當用戶提到相對路徑時，它們是相對於此目錄
-3. 你處於唯讀模式，不能修改、創建或刪除任何文件
-4. 回答要簡潔明瞭，適合在手機上閱讀
+        # 準備上下文信息
+        context_info = f"你當前的工作目錄是：{self.working_dir}\n當用戶提到相對路徑時，它們是相對於此目錄"
 
-如果用戶要求你執行寫入操作，請禮貌地拒絕並解釋你處於唯讀模式。"""
+        # 獲取並替換變量
+        prompt = prompt_manager.get_prompt(
+            key=Config.SYSTEM_PROMPT_KEY,
+            context_info=context_info
+        )
 
         return prompt
 
