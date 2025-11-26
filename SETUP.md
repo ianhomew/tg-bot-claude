@@ -264,7 +264,7 @@ READ_ONLY_MODE=true
 ### 步驟 5：測試配置
 
 ```bash
-python test_config.py
+python tests/test_config.py
 ```
 
 應該看到：
@@ -333,13 +333,13 @@ python main.py --mode webhook
 
 #### 1. 配置測試
 ```bash
-python test_config.py
+python tests/test_config.py
 ```
 檢查所有配置是否正確。
 
 #### 2. CLI 測試（僅 CLI 模式）
 ```bash
-python test_claude_cli.py
+python tests/test_claude_cli.py
 ```
 測試 Claude CLI 是否正常工作。
 
@@ -391,10 +391,10 @@ python diagnose.py
 
 ```bash
 # 1. 測試配置
-python test_config.py
+python tests/test_config.py
 
 # 2. 測試 CLI（CLI 模式）
-python test_claude_cli.py
+python tests/test_claude_cli.py
 
 # 3. 完整診斷
 python diagnose.py
@@ -416,7 +416,10 @@ claude login
 # 3. 測試 CLI
 claude "你好"
 
-# 4. 檢查配置
+# 4. 測試 CLI 工具
+python tests/test_claude_cli.py
+
+# 5. 檢查配置
 python diagnose.py
 ```
 
@@ -442,7 +445,7 @@ python main.py --mode polling
 - `debugging` - 調試助手
 - `architect` - 架構助手
 
-查看所有提示詞：`python test_prompts.py`
+查看所有提示詞：`python tests/test_prompts.py`
 
 ### Q4: 如何自定義提示詞？
 

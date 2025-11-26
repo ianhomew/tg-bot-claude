@@ -78,16 +78,19 @@ tg-bot-claude/
 │   ├── prompt_manager.py      # 提示詞管理
 │   ├── tunnel_service.py      # Tunnel 服務
 │   └── file_manager.py        # 文件管理（安全訪問）
+├── tests/                     # 測試工具目錄
+│   ├── __init__.py
+│   ├── test_config.py         # 配置測試工具
+│   ├── test_claude_cli.py     # CLI 測試工具
+│   └── test_prompts.py        # 提示詞測試工具
 ├── .env                       # 環境變量配置
 ├── .env.example               # 環境變量示例
 ├── prompts.json               # 提示詞配置文件
 ├── requirements.txt           # Python 依賴
 ├── main.py                    # 主程序入口
 ├── diagnose.py                # 診斷工具
-├── test_config.py             # 配置測試工具
-├── test_claude_cli.py         # CLI 測試工具
-├── test_prompts.py            # 提示詞測試工具
 ├── setup.sh                   # 快速設置腳本
+├── start.sh                   # 快速啟動腳本
 ├── README.md                  # 項目說明（本文件）
 └── SETUP.md                   # 安裝配置步驟
 ```
@@ -163,10 +166,10 @@ SYSTEM_PROMPT_KEY=code_reviewer  # 切換到代碼審查模式
 
 ```bash
 # 列出所有可用的提示詞
-python test_prompts.py
+python tests/test_prompts.py
 
 # 查看特定提示詞的詳細內容
-python test_prompts.py code_reviewer
+python tests/test_prompts.py code_reviewer
 ```
 
 ### 自定義提示詞
@@ -306,7 +309,7 @@ claude --version
 claude login
 
 # 3. 測試 CLI
-python test_claude_cli.py
+python tests/test_claude_cli.py
 
 # 4. 運行診斷
 python diagnose.py
@@ -367,13 +370,13 @@ async def my_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 ```bash
 # 配置測試
-python test_config.py
+python tests/test_config.py
 
 # CLI 測試
-python test_claude_cli.py
+python tests/test_claude_cli.py
 
 # 提示詞測試
-python test_prompts.py
+python tests/test_prompts.py
 
 # 完整診斷
 python diagnose.py

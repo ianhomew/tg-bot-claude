@@ -5,7 +5,11 @@
 """
 import sys
 import json
+import os
 from pathlib import Path
+
+# 添加父目錄到 Python 路徑
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def print_separator():
@@ -13,8 +17,13 @@ def print_separator():
     print("\n" + "=" * 60 + "\n")
 
 
-def load_prompts(prompts_file="prompts.json"):
+def load_prompts(prompts_file=None):
     """加載提示詞文件"""
+    # 如果沒有指定文件，使用父目錄的 prompts.json
+    if prompts_file is None:
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        parent_dir = os.path.dirname(current_dir)
+        prompts_file = os.path.join(parent_dir, "prompts.json")
     try:
         with open(prompts_file, 'r', encoding='utf-8') as f:
             return json.load(f)

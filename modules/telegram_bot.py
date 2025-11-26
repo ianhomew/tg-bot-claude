@@ -14,6 +14,7 @@ from telegram.ext import (
 )
 from config import Config
 from .claude_client import ClaudeClient
+from md2tgmd import escape
 
 # 設置日誌
 logging.basicConfig(
@@ -191,13 +192,17 @@ class TelegramBot:
 
             # 發送回覆（如果太長則分段發送）
             reply_text = response["text"]
+
+            # 將 Markdown 轉換為 Telegram MarkdownV2 格式
+            reply_text = escape(reply_text)
+
             if len(reply_text) > 4096:
                 # Telegram 消息長度限制
                 await thinking_msg.delete()
                 for i in range(0, len(reply_text), 4096):
-                    await update.message.reply_text(reply_text[i:i+4096])
+                    await update.message.reply_text(reply_text[i:i+4096], parse_mode='MarkdownV2')
             else:
-                await thinking_msg.edit_text(reply_text)
+                await thinking_msg.edit_text(reply_text, parse_mode='MarkdownV2')
 
             # 顯示 token 使用情況（可選）
             if response["usage"]:
