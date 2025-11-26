@@ -19,10 +19,21 @@ source venv/bin/activate
 
 # 檢查依賴
 echo "🔍 檢查依賴..."
-pip list | grep -q python-telegram-bot
-if [ $? -ne 0 ]; then
-    echo "⚠️  依賴未安裝，正在安裝..."
+MISSING_DEPS=0
+
+# 檢查關鍵依賴
+for package in python-telegram-bot md2tgmd python-dotenv; do
+    if ! pip list | grep -q "^${package}"; then
+        MISSING_DEPS=1
+        break
+    fi
+done
+
+if [ $MISSING_DEPS -eq 1 ]; then
+    echo "⚠️  依賴未完整安裝，正在安裝..."
     pip install -r requirements.txt
+else
+    echo "✓ 依賴已安裝"
 fi
 
 echo ""
